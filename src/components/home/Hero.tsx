@@ -7,17 +7,17 @@ export default function Hero() {
     <section className="relative overflow-hidden bg-secondary pt-8 pb-28 md:pt-10 md:pb-36">
       <div
         aria-hidden
-        className="pointer-events-none absolute -top-40 right-[-10%] h-[32rem] w-[32rem] rounded-full bg-primary/10 blur-3xl"
+        className="pointer-events-none absolute -top-40 right-[-10%] h-[32rem] w-[32rem] rounded-full bg-primary/5 blur-3xl"
       />
       <Container className="relative flex flex-col items-center text-center">
         <Reveal>
           <Image
             src="/logo-icon.svg"
-            alt=""
-            width={220}
-            height={220}
+            alt="Skymotion"
+            width={212}
+            height={144}
             priority
-            className="mx-auto mb-2 h-48 w-48"
+            className="mx-auto mb-3 h-28 w-auto md:mb-4 md:h-36"
           />
         </Reveal>
         <Reveal delay={100}>

@@ -19,25 +19,81 @@ export default function QuoteForm() {
   const [phone, setPhone] = useState("");
   const [budget, setBudget] = useState(BUDGET_OPTIONS[0]);
   const [comments, setComments] = useState("");
+  const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const [errorMessage, setErrorMessage] = useState("");
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setStatus("loading");
+    setErrorMessage("");
 
-    const subject = `Solicitud de cotización - ${name}`;
-    const body = [
-      `Nombre: ${name}`,
-      `Correo: ${email}`,
-      `Celular: ${phone}`,
-      `Presupuesto estimado: ${budget}`,
-      "",
-      "Comentarios:",
-      comments,
-    ].join("\n");
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name,
+          email,
+          phone,
+          budget,
+          comments,
+        }),
+      });
 
-    window.location.href = `mailto:contacto@skymotion.com.mx?subject=${encodeURIComponent(
-      subject
-    )}&body=${encodeURIComponent(body)}`;
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || "Ocurrió un error al enviar el formulario.");
+      }
+
+      setStatus("success");
+    } catch (error: unknown) {
+      setStatus("error");
+      if (error instanceof Error) {
+        setErrorMessage(error.message);
+      } else {
+        setErrorMessage("Error al enviar el mensaje. Intenta de nuevo.");
+      }
+    }
   };
+
+  const handleReset = () => {
+    setName("");
+    setEmail("");
+    setPhone("");
+    setBudget(BUDGET_OPTIONS[0]);
+    setComments("");
+    setStatus("idle");
+    setErrorMessage("");
+  };
+
+  if (status === "success") {
+    return (
+      <div className="py-8 text-center">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+          <svg className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
+        <h3 className="mt-4 text-2xl font-bold text-foreground">¡Solicitud recibida!</h3>
+        <p className="mx-auto mt-2 max-w-md text-foreground/70">
+          Gracias por contactarnos, <span className="font-semibold text-foreground">{name}</span>. Hemos recibido los
+          detalles de tu proyecto y nos pondremos en contacto contigo lo antes posible.
+        </p>
+        <div className="mt-8">
+          <button
+            type="button"
+            onClick={handleReset}
+            className="rounded-lg border border-foreground/20 px-6 py-2.5 text-sm font-semibold text-foreground hover:bg-black/5"
+          >
+            Enviar otra cotización
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <form onSubmit={handleSubmit} className="grid gap-5 text-left sm:grid-cols-2">
@@ -49,10 +105,11 @@ export default function QuoteForm() {
           id="name"
           type="text"
           required
+          disabled={status === "loading"}
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Tu nombre"
-          className={inputClasses}
+          className={`${inputClasses} disabled:opacity-50`}
         />
       </div>
       <div className="sm:col-span-1">
@@ -63,10 +120,11 @@ export default function QuoteForm() {
           id="email"
           type="email"
           required
+          disabled={status === "loading"}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="tucorreo@ejemplo.com"
-          className={inputClasses}
+          className={`${inputClasses} disabled:opacity-50`}
         />
       </div>
       <div className="sm:col-span-1">
@@ -77,10 +135,11 @@ export default function QuoteForm() {
           id="phone"
           type="tel"
           required
+          disabled={status === "loading"}
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
           placeholder="10 dígitos"
-          className={inputClasses}
+          className={`${inputClasses} disabled:opacity-50`}
         />
       </div>
       <div className="sm:col-span-1">
@@ -90,8 +149,9 @@ export default function QuoteForm() {
         <select
           id="budget"
           value={budget}
+          disabled={status === "loading"}
           onChange={(e) => setBudget(e.target.value)}
-          className={inputClasses}
+          className={`${inputClasses} disabled:opacity-50`}
         >
           {BUDGET_OPTIONS.map((option) => (
             <option key={option} value={option}>
@@ -107,18 +167,50 @@ export default function QuoteForm() {
         <textarea
           id="comments"
           rows={4}
+          disabled={status === "loading"}
           value={comments}
           onChange={(e) => setComments(e.target.value)}
           placeholder="Cuéntanos qué necesita tu negocio"
-          className={`${inputClasses} resize-none`}
+          className={`${inputClasses} resize-none disabled:opacity-50`}
         />
       </div>
+
+      {status === "error" && (
+        <div className="sm:col-span-2 rounded-lg bg-red-50 p-4 text-sm text-red-700 border border-red-200">
+          <p className="font-medium">No se pudo enviar el mensaje:</p>
+          <p className="mt-0.5">{errorMessage}</p>
+        </div>
+      )}
+
       <div className="sm:col-span-2">
         <button
           type="submit"
-          className="w-full rounded-lg bg-primary px-8 py-3.5 text-base font-semibold text-white shadow-lg shadow-primary/25 transition-transform duration-200 hover:scale-[1.02] sm:w-auto"
+          disabled={status === "loading"}
+          className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-8 py-3.5 text-base font-semibold text-white shadow-lg shadow-primary/25 transition-all duration-200 hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-70 sm:w-auto"
         >
-          Solicitar cotización
+          {status === "loading" && (
+            <svg
+              className="h-5 w-5 animate-spin text-white"
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+            >
+              <circle
+                className="opacity-25"
+                cx="12"
+                cy="12"
+                r="10"
+                stroke="currentColor"
+                strokeWidth="4"
+              ></circle>
+              <path
+                className="opacity-75"
+                fill="currentColor"
+                d="M4 12a8 8 0 018-8v8H4z"
+              ></path>
+            </svg>
+          )}
+          {status === "loading" ? "Enviando cotización..." : "Solicitar cotización"}
         </button>
       </div>
     </form>
